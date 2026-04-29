@@ -1,0 +1,731 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import { 
+  Clock, CheckCircle, BookOpen, 
+  Trophy, RefreshCw,
+  Bookmark, AlertCircle
+} from 'lucide-react';
+
+// --- NGÂN HÀNG ĐỀ V-ACT MỞ RỘNG (VNU-HCM PROFESSOR EDITION) ---
+const GRAMMAR_POOL = [
+  // 15 câu mẫu gốc (giữ nguyên)
+  { id: 'g1', question: "By the time the rescue team arrived, the flood waters ________ most of the village.", options: { A: "covered", B: "have covered", C: "had covered", D: "were covering" }, correct: "C", explanation: "" },
+  { id: 'g2', question: "The more technological tools we use, ________ our lives become.", options: { A: "the more complex", B: "the most complex", C: "more complex", D: "complexer" }, correct: "A", explanation: "" },
+  { id: 'g3', question: "Not only ________ to study abroad, but she also wants to get a scholarship.", options: { A: "she wants", B: "does she want", C: "did she want", D: "she wanted" }, correct: "B", explanation: "" },
+  { id: 'g4', question: "The project ________ by the engineering department before the deadline next week.", options: { A: "will complete", B: "is completing", C: "will be completed", D: "has been completed" }, correct: "C", explanation: "" },
+  { id: 'g5', question: "I suggest that the committee ________ the proposal one more time before voting.", options: { A: "examines", B: "examine", C: "examined", D: "is examining" }, correct: "B", explanation: "" },
+  { id: 'g6', question: "Hardly ________ the presentation when the power went out.", options: { A: "had he started", B: "he had started", C: "did he start", D: "has he started" }, correct: "A", explanation: "" },
+  { id: 'g7', question: "It is crucial that she ________ immediately to resolve the dispute.", options: { A: "responds", B: "respond", C: "responded", D: "is responding" }, correct: "B", explanation: "" },
+  { id: 'g8', question: "________ having a broken ankle, he managed to finish the marathon.", options: { A: "Because of", B: "Although", C: "Despite", D: "In spite" }, correct: "C", explanation: "" },
+  { id: 'g9', question: "He would rather you ________ him the truth yesterday.", options: { A: "tell", B: "told", C: "have told", D: "had told" }, correct: "D", explanation: "" },
+  { id: 'g10', question: "By 2030, scientists hope they ________ a cure for this rare disease.", options: { A: "will find", B: "would find", C: "will have found", D: "are finding" }, correct: "C", explanation: "" },
+  { id: 'g11', question: "Were I ________ the lottery, I would travel the world.", options: { A: "win", B: "to win", C: "winning", D: "won" }, correct: "B", explanation: "" },
+  { id: 'g12', question: "________ by the loud noise, the baby started crying.", options: { A: "Waking", B: "Woken", C: "To wake", D: "Having woke" }, correct: "B", explanation: "" },
+  { id: 'g13', question: "The committee comprises five members, ________ are experts in economics.", options: { A: "most of them", B: "most of who", C: "most of whom", D: "which most" }, correct: "C", explanation: "" },
+  { id: 'g14', question: "No sooner had we arrived at the station ________ the train departed.", options: { A: "when", B: "than", C: "then", D: "that" }, correct: "B", explanation: "" },
+  { id: 'g15', question: "She remembered ________ the door, but she couldn't find her keys.", options: { A: "locking", B: "to lock", C: "locked", D: "having locked" }, correct: "A", explanation: "" },
+
+  // ──────────────────────────────
+  // TẤT CẢ CÂU 1-5 (GRAMMAR) TỪ FILE PDF
+  // ──────────────────────────────
+  { id: 'g16', question: "Despite the rigid hierarchy at the company, Sarah made an effort to fraternize ____ her superiors, which ultimately helped her career advancement.", options: { A: "out", B: "for", C: "over", D: "with" }, correct: "", explanation: "" },
+  { id: 'g17', question: "If only we ____ a different route, we wouldn't have gotten stuck in traffic.", options: { A: "took", B: "had taken", C: "has taken", D: "take" }, correct: "", explanation: "" },
+  { id: 'g18', question: "The architecture in this city is ____ other global metropolises, but still stunning in its own right.", options: { A: "as innovatively as", B: "so innovative as", C: "less innovative than", D: "more innovatively than" }, correct: "", explanation: "" },
+  { id: 'g19', question: "After traveling abroad, Ngọc gained a ____ of different cultures and ways of life.", options: { A: "perceiving to refresh", B: "refreshing and perceiving", C: "refreshed perception", D: "fresh perception" }, correct: "", explanation: "" },
+  { id: 'g20', question: "A podcast is a digital program in which the host discusses ____ topics with guests each week.", options: { A: "much", B: "a few", C: "a little", D: "huge amounts" }, correct: "", explanation: "" },
+
+  { id: 'g21', question: "Ngoc always talks _____ her skills in interviews, making herself more qualified.", options: { A: "with", B: "up", C: "over", D: "into" }, correct: "", explanation: "" },
+  { id: 'g22', question: "Only if society _____ gender equality can we create a truly fair and inclusive world.", options: { A: "have embraced", B: "are embracing", C: "embraces", D: "had been embracing" }, correct: "", explanation: "" },
+  { id: 'g23', question: "His performance in the competition was _____ the champion’s.", options: { A: "so impressive than", B: "less impressively as", C: "more impressively than", D: "as impressive as" }, correct: "", explanation: "" },
+  { id: 'g24', question: "The success of the event was largely due to _____ and careful coordination.", options: { A: "detailed planning", B: "detail planning", C: "detail and plan", D: "planning to detail" }, correct: "", explanation: "" },
+  { id: 'g25', question: "The library offers _____ of training programs to help readers develop their skills.", options: { A: "little", B: "a variety", C: "a few", D: "huge amounts" }, correct: "", explanation: "" },
+
+  { id: 'g26', question: "After reading the article, I realized I should subscribe _____ the newsletter to get more information on sustainable fashion.", options: { A: "out", B: "in", C: "to", D: "for" }, correct: "", explanation: "" },
+  { id: 'g27', question: "If she _____ the directions more carefully, she would have avoided getting lost.", options: { A: "will follow", B: "had followed", C: "follows", D: "had been following" }, correct: "", explanation: "" },
+  { id: 'g28', question: "Smartphones today are _____ those from ten years ago.", options: { A: "more powerful than", B: "less powerful as", C: "as powerfully as", D: "so powerfully as" }, correct: "", explanation: "" },
+  { id: 'g29', question: "To stay competitive in the tech industry, professionals must pursue _____ to keep up with new developments and innovations.", options: { A: "advance to learn", B: "learned advance", C: "advanced and learning", D: "advanced learning" }, correct: "", explanation: "" },
+  { id: 'g30', question: "The company received _____ of job applications after advertising the open positions on their website.", options: { A: "a large number", B: "much", C: "a great amount", D: "each" }, correct: "", explanation: "" },
+
+  { id: 'g31', question: "You need a lot of _____ to grow a garden from seeds as it takes time for the plants to flourish.", options: { A: "patience", B: "patients", C: "impatient", D: "patiently" }, correct: "", explanation: "" },
+  { id: 'g32', question: "Hearing the heartbreaking story, she _____ in tears and needed a moment to compose herself.", options: { A: "broke into", B: "broke up", C: "broke down", D: "broke off" }, correct: "", explanation: "" },
+  { id: 'g33', question: "Students participated in classroom discussions on _____ issues related to social justice.", options: { A: "a great deal of", B: "a little", C: "a large amount of", D: "a variety of" }, correct: "", explanation: "" },
+  { id: 'g34', question: "By the time she finishes her report, everyone else _____ the office.", options: { A: "had left", B: "will have left", C: "has left", D: "was leaving" }, correct: "", explanation: "" },
+  { id: 'g35', question: "My brother is ten years _____ me, but we still get along really well.", options: { A: "the oldest", B: "as old as", C: "older than", D: "the older" }, correct: "", explanation: "" },
+
+  { id: 'g36', question: "The manager is looking forward to wrapping _____ the project by next week.", options: { A: "on", B: "in", C: "up", D: "over" }, correct: "", explanation: "" },
+  { id: 'g37', question: "If she _____ the instructions carefully, she wouldn’t have made such mistakes.", options: { A: "follows", B: "followed", C: "had followed", D: "would follow" }, correct: "", explanation: "" },
+  { id: 'g38', question: "This laptop is fast, but it’s not _____ the one I used at work.", options: { A: "so fast as", B: "as fast as", C: "less fast than", D: "most fast than" }, correct: "", explanation: "" },
+  { id: 'g39', question: "To perform well in a team, members should develop habits of _____ .", options: { A: "cooperate and support", B: "cooperating and supporting", C: "cooperated support", D: "supporting cooperation" }, correct: "", explanation: "" },
+  { id: 'g40', question: "The journalist recorded _____ of interviews to support the article’s claims.", options: { A: "a great number", B: "a large deal", C: "countless amounts", D: "numerous feedbacks" }, correct: "", explanation: "" },
+
+  { id: 'g41', question: "Nothing can make _____ for the loss of a loved one, but time will help heal the pain.", options: { A: "up", B: "out", C: "off", D: "with" }, correct: "", explanation: "" },
+  { id: 'g42', question: "It was not until Tom _____ that Sarah decided to forgive him.", options: { A: "will apologize", B: "apologized", C: "had apologized", D: "had been apologizing" }, correct: "", explanation: "" },
+  { id: 'g43', question: "This handbook is _____ an online guide when learning a new skill.", options: { A: "more usefully than", B: "less usefully than", C: "so usefully as", D: "as useful as" }, correct: "", explanation: "" },
+  { id: 'g44', question: "To work as a graphic designer, one should have a good understanding of _____ .", options: { A: "designing creatively", B: "creative design", C: "creating designs", D: "design creatively" }, correct: "", explanation: "" },
+  { id: 'g45', question: "_____ students applied for the scholarship, but only a few were selected.", options: { A: "A great many", B: "A little", C: "A significant quantity", D: "Too much" }, correct: "", explanation: "" },
+
+  { id: 'g46', question: "Don’t fret _____ your mistakes, everyone makes them from time to time.", options: { A: "into", B: "about", C: "with", D: "forward" }, correct: "", explanation: "" },
+  { id: 'g47', question: "Since I _____ to London, I have visited many historical sites.", options: { A: "move", B: "had moved", C: "moved", D: "had been moving" }, correct: "", explanation: "" },
+  { id: 'g48', question: "She handled the customer’s complaint _____ than I expected.", options: { A: "more polite than", B: "much more politely than", C: "more much politely than", D: "as polite as" }, correct: "", explanation: "" },
+  { id: 'g49', question: "She has developed an impressive knowledge of literature through _____ .", options: { A: "extend to read", B: "extending and reading", C: "read extending", D: "extensive reading" }, correct: "", explanation: "" },
+  { id: 'g50', question: "_____ people in the survey said they prefer outdoor activities to indoor ones.", options: { A: "Most of", B: "The majority of", C: "A number", D: "Much" }, correct: "", explanation: "" },
+
+  { id: 'g51', question: "It’s time to do _____ single-use plastics and switch to more sustainable alternatives.", options: { A: "away with", B: "out of", C: "up for", D: "over for" }, correct: "", explanation: "" },
+  { id: 'g52', question: "_____ to study when the electricity went out.", options: { A: "No sooner had I sat down", B: "Scarcely had I sat down", C: "Hardly I had sat down", D: "Not until I had sat down" }, correct: "", explanation: "" },
+  { id: 'g53', question: "She spends money _____ her brother, often ending up in debt.", options: { A: "more reckless than", B: "more recklessly than", C: "as recklessly as", D: "less reckless than" }, correct: "", explanation: "" },
+  { id: 'g54', question: "James is passionate about photography, so he is taking a course in _____ .", options: { A: "photo creating", B: "photographic creation", C: "creative photography", D: "photography creating" }, correct: "", explanation: "" },
+  { id: 'g55', question: "She has _____ of experience in project management, which makes her the perfect candidate for the job.", options: { A: "many", B: "much", C: "plenty", D: "number" }, correct: "", explanation: "" },
+
+  { id: 'g56', question: "I’ve always put his lack of motivation _____ to his fear of failure.", options: { A: "up", B: "in", C: "down", D: "for" }, correct: "", explanation: "" },
+  { id: 'g57', question: "It’s about time you _____ taking your studies more seriously.", options: { A: "had started", B: "started", C: "start", D: "had been starting" }, correct: "", explanation: "" },
+  { id: 'g58', question: "Sarah is not _____ John when it comes to keeping promises.", options: { A: "so reliable than", B: "less reliably than", C: "more reliably than", D: "as reliable as" }, correct: "", explanation: "" },
+  { id: 'g59', question: "My passion for _____ grew as I realized the power of sharing ideas to inspire and motivate others.", options: { A: "publicizing and speaking", B: "public speaking", C: "spoken public", D: "speaking to publicize" }, correct: "", explanation: "" },
+  { id: 'g60', question: "The supermarket near my house has _____ fresh fruits and vegetables for the weekend.", options: { A: "great deal of", B: "lot of", C: "plenty of", D: "a large amount of" }, correct: "", explanation: "" },
+
+  { id: 'g61', question: "Unlike his siblings, James never went in _____ sports, instead, he spent most of his time reading and writing poetry.", options: { A: "for", B: "to", C: "with", D: "forward" }, correct: "", explanation: "" },
+  { id: 'g62', question: "Before the storm _____ the residents had already evacuated to safer areas.", options: { A: "has hit", B: "will hit", C: "hit", D: "had hit" }, correct: "", explanation: "" },
+  { id: 'g63', question: "The service at the five-star hotel is _____ at the one we stayed in last year.", options: { A: "more excellently than", B: "more excellent than", C: "so excellent as", D: "less excellently than" }, correct: "", explanation: "" },
+  { id: 'g64', question: "Many art collectors are willing to pay a fortune for an original _____ by a renowned artist like Jackson Pollock or Mark Rothko.", options: { A: "abstracting and painting", B: "painting to abstract", C: "abstract painting", D: "painted abstraction" }, correct: "", explanation: "" },
+  { id: 'g65', question: "The garden is filled with _____ of colorful flowers, attracting butterflies and birds throughout the year.", options: { A: "a lot", B: "much", C: "number", D: "amount" }, correct: "", explanation: "" },
+
+  { id: 'g66', question: "To complete the assignments in due course, we must put _____ our personal conflicts and collaborate effectively.", options: { A: "through", B: "away", C: "across", D: "aside" }, correct: "", explanation: "" },
+  { id: 'g67', question: "Vy usually drinks coffee in the morning, but today, she _____ green tea.", options: { A: "is having", B: "has", C: "will have", D: "has had" }, correct: "", explanation: "" },
+  { id: 'g68', question: "The new smartphone is powerful, but its battery life isn’t _____ the previous model.", options: { A: "as long as", B: "more longer than", C: "as longer as", D: "more long than" }, correct: "", explanation: "" },
+  { id: 'g69', question: "The contract includes a _____, allowing the company to continue using the software for another three years at a discounted rate.", options: { A: "renewal option", B: "opting to renew", C: "renewing and opting", D: "option renewed" }, correct: "", explanation: "" },
+  { id: 'g70', question: "Our university provides a _____ of scholarships for students with academic excellence and financial difficulties.", options: { A: "great many", B: "good plenty", C: "wide range", D: "large amount" }, correct: "", explanation: "" },
+
+  { id: 'g71', question: "After this loss, the fans will certainly give _____ to the referee about his unfair decisions.", options: { A: "off", B: "away", C: "up", D: "out" }, correct: "", explanation: "" },
+  { id: 'g72', question: "When the police arrived at the crime scene, the suspect _____ without a trace.", options: { A: "was disappearing", B: "had disappeared", C: "would disappear", D: "disappeared" }, correct: "", explanation: "" },
+  { id: 'g73', question: "This instruction manual is far _____ the previous one.", options: { A: "more intelligibly than", B: "as intelligibly as", C: "most intelligible", D: "more intelligible than" }, correct: "", explanation: "" },
+  { id: 'g74', question: "The melody of the song triggered a _____ of Khoa’s grandmother singing to him when he was a child.", options: { A: "forgotten memory", B: "forgetting and memorising", C: "memorising to forget", D: "memorised forget" }, correct: "", explanation: "" },
+  { id: 'g75', question: "The company invested _____ of money in new technology to stay ahead of the competition.", options: { A: "a large number", B: "a great deal", C: "a good many", D: "a variety of" }, correct: "", explanation: "" },
+
+  { id: 'g76', question: "While browsing the website, several ads popped _____ on my screen, which makes it difficult for me to focus.", options: { A: "on", B: "for", C: "with", D: "up" }, correct: "", explanation: "" },
+  { id: 'g77', question: "Not only did she create the script, but she also _____ the story to life as the film’s director.", options: { A: "had brought", B: "brings", C: "brought", D: "had been bringing" }, correct: "", explanation: "" },
+  { id: 'g78', question: "The movie adaptation was just _____ the original movie, keeping the audience on the edge of their seats.", options: { A: "more excitingly than", B: "as exciting as", C: "the most exciting", D: "so excitingly as" }, correct: "", explanation: "" },
+  { id: 'g79', question: "Breaking a _____ in the workplace, such as sharing confidential information, can lead to serious consequences.", options: { A: "ruling to write", B: "writing and ruling", C: "written rule", D: "ruled writing" }, correct: "", explanation: "" },
+  { id: 'g80', question: "I bought _____ books on programming to improve my coding skills.", options: { A: "several", B: "much", C: "few", D: "every" }, correct: "", explanation: "" },
+
+  { id: 'g81', question: "The new safety regulations laid _____ by the government require all factories to install fire alarms.", options: { A: "down", B: "off", C: "for", D: "into" }, correct: "", explanation: "" },
+  { id: 'g82', question: "If he had invested in Bitcoin five years ago, he _____ a millionaire now.", options: { A: "would have been", B: "would be", C: "will be", D: "had been" }, correct: "", explanation: "" },
+  { id: 'g83', question: "With the same amount of fuel, this airplane can fly _____ a standard commercial jet.", options: { A: "twice far as", B: "twice as far than", C: "twice as far as", D: "twice far than" }, correct: "", explanation: "" },
+  { id: 'g84', question: "The scientist made a(n) _____ about the effects of climate change.", options: { A: "discovering interest", B: "interest discovering", C: "interesting and discovering", D: "interesting discovery" }, correct: "", explanation: "" },
+  { id: 'g85', question: "A large _____ of fresh vegetables is required daily to supply the city’s markets.", options: { A: "deal", B: "quantity", C: "enough", D: "amount" }, correct: "", explanation: "" },
+
+  { id: 'g86', question: "Tuyet finally decided to get rid _____ all the old clothes in her closet to make space for new ones.", options: { A: "with", B: "for", C: "of", D: "with" }, correct: "", explanation: "" },
+  { id: 'g87', question: "Don’t turn the TV up! The baby _____ in the next room.", options: { A: "has slept", B: "is sleeping", C: "sleeps", D: "was sleeping" }, correct: "", explanation: "" },
+  { id: 'g88', question: "The more careful you are with your budget, _____ financial stress you will have.", options: { A: "lesser than", B: "the least", C: "the less", D: "more than" }, correct: "", explanation: "" },
+  { id: 'g89', question: "Winning the gold medal at the Olympics was a _____ for any young athlete.", options: { A: "remarkable achievement", B: "achievable remark", C: "achieving and remarking", D: "achievement remarking" }, correct: "", explanation: "" },
+  { id: 'g90', question: "A(n) _____ of sugar is needed to balance the sourness of the lemon juice.", options: { A: "number", B: "few", C: "variety", D: "amount" }, correct: "", explanation: "" },
+
+  { id: 'g91', question: "Her creativity goes _____ painting and drawing, she also writes poetry and composes music.", options: { A: "beyond", B: "out", C: "off", D: "over" }, correct: "", explanation: "" },
+  { id: 'g92', question: "When I was reviewing my notes at midnight, my friend _____ me to ask about the exam.", options: { A: "had called", B: "was calling", C: "called", D: "calls" }, correct: "", explanation: "" },
+  { id: 'g93', question: "The more carefully you plan, _____ problems you will face.", options: { A: "less", B: "the fewer", C: "fewer", D: "the least" }, correct: "", explanation: "" },
+  { id: 'g94', question: "Despite failing multiple times, Mai’s _____ to start her own company kept her going until she finally built a successful business.", options: { A: "burned desire", B: "burning and desiring", C: "desiring burned", D: "burning desire" }, correct: "", explanation: "" },
+  { id: 'g95', question: "_____ of effort was put into designing the eco-friendly building.", options: { A: "A few", B: "A good deal", C: "Every", D: "Most" }, correct: "", explanation: "" },
+
+  { id: 'g96', question: "During the heated debate, he was carried _____ by his emotions and made a statement he later regretted.", options: { A: "out", B: "away", C: "over", D: "on" }, correct: "", explanation: "" },
+  { id: 'g97', question: "By the time of May, my mother _____ enough money to take me on my dream vacation.", options: { A: "took", B: "is taking", C: "has taken", D: "will have saved" }, correct: "", explanation: "" },
+  { id: 'g98', question: "The more experience she gains in programming, _____ she becomes in solving complex coding problems.", options: { A: "the most confident", B: "the more confident", C: "more confident", D: "the confident" }, correct: "", explanation: "" },
+  { id: 'g99', question: "Many tech companies are integrating _____ sources, such as solar and wind power, into their operations to minimize environmental impact.", options: { A: "sustainable energy", B: "sustaining and energizing", C: "energizing to sustain", D: "energized sustainability" }, correct: "", explanation: "" },
+  { id: 'g100', question: "_____ of employees at the firm support the new remote work policy, as it allows them to maintain a better work-life balance.", options: { A: "A great deal", B: "Several", C: "The majority", D: "Most" }, correct: "", explanation: "" },
+
+  { id: 'g101', question: "Since we ran out of time, the discussion about budget cuts will be carried _____ to next weekend.", options: { A: "out", B: "on", C: "over", D: "back" }, correct: "", explanation: "" },
+  { id: 'g102', question: "Were she to speak fluent French, she _____ for that prestigious job in Paris.", options: { A: "had applied", B: "could apply", C: "applied", D: "is applying" }, correct: "", explanation: "" },
+  { id: 'g103', question: "The revenue of this quarter is _____ it was three years ago.", options: { A: "half as much as", B: "half higher as", C: "half so high as", D: "half as higher than" }, correct: "", explanation: "" },
+  { id: 'g104', question: "The minister’s _____ from office sparked rumors about political conflicts.", options: { A: "depart suddenly", B: "departure suddenness", C: "departed suddenness", D: "sudden departure" }, correct: "", explanation: "" },
+  { id: 'g105', question: "The coffee has _____ sugar, making it overly sweet for my taste.", options: { A: "the number", B: "many", C: "too much", D: "a variety" }, correct: "", explanation: "" },
+
+  { id: 'g106', question: "Due to prolonged illness, Ly fell _____ in her studies and had to take extra tutoring sessions.", options: { A: "behind", B: "over", C: "for", D: "out" }, correct: "", explanation: "" },
+  { id: 'g107', question: "While Emma _____ her research findings, her laptop suddenly shut down.", options: { A: "has presented", B: "was presenting", C: "presents", D: "had been presenting" }, correct: "", explanation: "" },
+  { id: 'g108', question: "This novel is _____ piece of literature I have ever read, the way the author weaves emotions and suspense is extraordinary.", options: { A: "the most brilliantly", B: "more brilliant than", C: "as brilliant as", D: "the most brilliant" }, correct: "", explanation: "" },
+  { id: 'g109', question: "Because of market volatility, financial advisors often recommend considering _____, as it can provide higher returns and act as a hedge against inflation.", options: { A: "investing and alternating", B: "alternative investment", C: "alternating to invest", D: "investing to alternate" }, correct: "", explanation: "" },
+  { id: 'g110', question: "The documentary presents _____ of shocking facts about climate change.", options: { A: "a large amount", B: "little", C: "a series", D: "too much" }, correct: "", explanation: "" }
+];
+
+const ERROR_POOL = [
+  // 15 câu mẫu gốc (giữ nguyên)
+  { id: 'e1', question: "The <span class='underline font-bold'>information</span> (A) <span class='underline font-bold'>providing</span> (B) in the report <span class='underline font-bold'>is</span> (C) extremely <span class='underline font-bold'>useful</span> (D).", options: { A: "information", B: "providing", C: "is", D: "useful" }, correct: "B", explanation: "" },
+  { id: 'e2', question: "She <span class='underline font-bold'>said</span> (A) that she <span class='underline font-bold'>will</span> (B) go to <span class='underline font-bold'>the</span> (C) market <span class='underline font-bold'>later</span> (D).", options: { A: "said", B: "will", C: "the", D: "later" }, correct: "B", explanation: "" },
+  { id: 'e3', question: "If he <span class='underline font-bold'>hadn't</span> (A) been <span class='underline font-bold'>late</span> (B), he <span class='underline font-bold'>won't</span> (C) have <span class='underline font-bold'>missed</span> (D) the train.", options: { A: "hadn't", B: "late", C: "won't", D: "missed" }, correct: "C", explanation: "" },
+  { id: 'e4', question: "<span class='underline font-bold'>Neither</span> (A) the manager <span class='underline font-bold'>nor</span> (B) the employees <span class='underline font-bold'>is</span> (C) happy with the <span class='underline font-bold'>decision</span> (D).", options: { A: "Neither", B: "nor", C: "is", D: "decision" }, correct: "C", explanation: "" },
+  { id: 'e5', question: "The <span class='underline font-bold'>student</span> (A) <span class='underline font-bold'>who</span> (B) bike <span class='underline font-bold'>was stolen</span> (C) is <span class='underline font-bold'>very sad</span> (D).", options: { A: "student", B: "who", C: "was stolen", D: "very sad" }, correct: "B", explanation: "" },
+  { id: 'e6', question: "<span class='underline font-bold'>Despite of</span> (A) his <span class='underline font-bold'>severe</span> (B) illness, he <span class='underline font-bold'>insisted on</span> (C) attending the <span class='underline font-bold'>meeting</span> (D).", options: { A: "Despite of", B: "severe", C: "insisted on", D: "meeting" }, correct: "A", explanation: "" },
+  { id: 'e7', question: "I <span class='underline font-bold'>am used to</span> (A) <span class='underline font-bold'>drive</span> (B) on the <span class='underline font-bold'>left</span> (C) side of the <span class='underline font-bold'>road</span> (D).", options: { A: "am used to", B: "drive", C: "left", D: "road" }, correct: "B", explanation: "" },
+  { id: 'e8', question: "The number of <span class='underline font-bold'>students</span> (A) <span class='underline font-bold'>attending</span> (B) the lecture <span class='underline font-bold'>were</span> (C) unexpectedly <span class='underline font-bold'>large</span> (D).", options: { A: "students", B: "attending", C: "were", D: "large" }, correct: "C", explanation: "" },
+  { id: 'e9', question: "He <span class='underline font-bold'>stopped</span> (A) <span class='underline font-bold'>to smoke</span> (B) years ago <span class='underline font-bold'>because of</span> (C) health <span class='underline font-bold'>issues</span> (D).", options: { A: "stopped", B: "to smoke", C: "because of", D: "issues" }, correct: "B", explanation: "" },
+  { id: 'e10', question: "<span class='underline font-bold'>Hardly</span> (A) he <span class='underline font-bold'>had</span> (B) left the house <span class='underline font-bold'>when</span> (C) it began <span class='underline font-bold'>to rain</span> (D).", options: { A: "Hardly", B: "had", C: "when", D: "to rain" }, correct: "B", explanation: "" },
+  { id: 'e11', question: "My brother, <span class='underline font-bold'>that</span> (A) is an <span class='underline font-bold'>engineer</span> (B), works <span class='underline font-bold'>for</span> (C) an international <span class='underline font-bold'>company</span> (D).", options: { A: "that", B: "engineer", C: "for", D: "company" }, correct: "A", explanation: "" },
+  { id: 'e12', question: "She is <span class='underline font-bold'>the</span> (A) most <span class='underline font-bold'>intelligent</span> (B) student <span class='underline font-bold'>which</span> (C) I have <span class='underline font-bold'>ever</span> (D) met.", options: { A: "the", B: "intelligent", C: "which", D: "ever" }, correct: "C", explanation: "" },
+  { id: 'e13', question: "<span class='underline font-bold'>Not until</span> (A) I <span class='underline font-bold'>arrived</span> (B) home <span class='underline font-bold'>I did realize</span> (C) I had lost my <span class='underline font-bold'>wallet</span> (D).", options: { A: "Not until", B: "arrived", C: "I did realize", D: "wallet" }, correct: "C", explanation: "" },
+  { id: 'e14', question: "I look <span class='underline font-bold'>forward</span> (A) to <span class='underline font-bold'>hear</span> (B) from you <span class='underline font-bold'>as soon as</span> (C) <span class='underline font-bold'>possible</span> (D).", options: { A: "forward", B: "hear", C: "as soon as", D: "possible" }, correct: "B", explanation: "" },
+  { id: 'e15', question: "If I <span class='underline font-bold'>was</span> (A) you, I <span class='underline font-bold'>would</span> (B) apply <span class='underline font-bold'>for</span> (C) that scholarship <span class='underline font-bold'>program</span> (D).", options: { A: "was", B: "would", C: "for", D: "program" }, correct: "A", explanation: "" },
+
+  // ──────────────────────────────
+  // TẤT CẢ CÂU 6-10 (ERROR-e) TỪ ĐỀ 1 ĐẾN ĐỀ 19
+  // ──────────────────────────────
+  { id: 'e16', question: "They decided to invest in a real estate market because of the promising growth prospects it showed.", options: { A: "They decided to invest in a real estate market", B: "because of the promising growth prospects", C: "it showed", D: "." }, correct: "", explanation: "" },
+  { id: 'e17', question: "Usain Bolt, known for his exceptional stamina and dedication, have set several new records this year.", options: { A: "Usain Bolt", B: "known for his exceptional stamina and dedication", C: "have set several new records this year", D: "." }, correct: "", explanation: "" },
+  { id: 'e18', question: "Despite the complexity of the project, the engineer's team's efforts were highly praised for their remarkable problem-solving skills.", options: { A: "Despite the complexity of the project", B: "the engineer's team's efforts", C: "were highly praised", D: "for their remarkable problem-solving skills" }, correct: "", explanation: "" },
+  { id: 'e19', question: "Samantha is very kind, and she always makes sure you understand the tasks, even when he is preoccupied with work.", options: { A: "Samantha is very kind", B: "and she always makes sure you understand the tasks", C: "even when he is preoccupied with work", D: "." }, correct: "", explanation: "" },
+  { id: 'e20', question: "Lucas's work as a freelance photographer, whom he has been doing for over five years, enables him to connect with people from all walks of life.", options: { A: "Lucas's work as a freelance photographer", B: "whom he has been doing for over five years", C: "enables him to connect with people from all walks of life", D: "." }, correct: "", explanation: "" },
+
+  { id: 'e21', question: "He wanted to study at University of California but he could not afford the tuition fees.", options: { A: "He wanted to study", B: "at University", C: "of California but", D: "he could not afford the tuition fees" }, correct: "", explanation: "" },
+  { id: 'e22', question: "The new exercise routine, designed for beginners, are effective for improving strength and flexibility.", options: { A: "The new exercise routine, designed", B: "for beginners, are", C: "effective for improving", D: "strength and flexibility" }, correct: "", explanation: "" },
+  { id: 'e23', question: "My colleague told me that out of the five marketing’s strategies, social media is the most effective.", options: { A: "My colleague told me that out of the", B: "five marketing’s strategies", C: "social media is the", D: "most effective" }, correct: "", explanation: "" },
+  { id: 'e24', question: "The young boy was so excited because she would receive a scholarship for his academic achievements.", options: { A: "The young boy", B: "was so excited because she", C: "would receive a", D: "scholarship for his academic achievements" }, correct: "", explanation: "" },
+  { id: 'e25', question: "The new project, which goal is to reduce carbon emissions, has been widely supported by environmentalists.", options: { A: "The new project, which", B: "goal is to reduce carbon emissions", C: "has been", D: "widely supported by environmentalists" }, correct: "", explanation: "" },
+
+  { id: 'e26', question: "The rise of a remote working has significantly changed how companies structure their teams and operations.", options: { A: "The rise of a", B: "remote working has", C: "significantly changed how companies structure their", D: "teams and operations" }, correct: "", explanation: "" },
+  { id: 'e27', question: "Artificial intelligence, along with big data and machine learning, are transforming the way businesses make decisions.", options: { A: "Artificial intelligence, along with", B: "big data and machine learning, are", C: "transforming the", D: "way businesses make decisions" }, correct: "", explanation: "" },
+  { id: 'e28', question: "My sister enjoys reading Agatha Christie’s novels, but she finds some of the authors writing style quite old-fashioned.", options: { A: "My sister enjoys reading", B: "Agatha Christie’s novels", C: "but she finds some of the authors", D: "writing style quite old-fashioned" }, correct: "", explanation: "" },
+  { id: 'e29', question: "The little Amelia brought her notebook because he wanted to take notes during the science fair.", options: { A: "The little", B: "Amelia brought her notebook because he", C: "wanted to take", D: "notes during the science fair" }, correct: "", explanation: "" },
+  { id: 'e30', question: "Statistics, who is a complex subject, requires a deep understanding of mathematical concepts.", options: { A: "Statistics, who", B: "is a complex subject, requires", C: "a deep understanding", D: "of mathematical concepts" }, correct: "", explanation: "" },
+
+  { id: 'e31', question: "Neither the workers nor the manager were informed about the upcoming changes.", options: { A: "Neither the workers nor", B: "the manager were", C: "informed about", D: "the upcoming changes" }, correct: "", explanation: "" },
+  { id: 'e32', question: "Jane wrote me a heartfelt letter in that she shared her memories of our time together.", options: { A: "Jane wrote me", B: "a heartfelt letter in that", C: "she shared her memories of our", D: "time together" }, correct: "", explanation: "" },
+  { id: 'e33', question: "I finally visited that amazing restaurant. It was highly recommended by a friend of me.", options: { A: "I finally visited", B: "that amazing restaurant. It was", C: "highly recommended by", D: "a friend of me" }, correct: "", explanation: "" },
+  { id: 'e34', question: "Despite having bad cold, he managed to finish his work from home to meet the deadline.", options: { A: "Despite having bad cold", B: "he managed to finish", C: "his work from home", D: "to meet the deadline" }, correct: "", explanation: "" },
+  { id: 'e35', question: "The smell of these flowers’ is so sweet that the whole room is filled with fragrance.", options: { A: "The smell of", B: "these flowers’", C: "is so sweet that", D: "the whole room is filled with fragrance" }, correct: "", explanation: "" },
+
+  { id: 'e36', question: "She is a honest and hardworking employee in her company.", options: { A: "She is a honest", B: "and hardworking employee", C: "in her", D: "company" }, correct: "", explanation: "" },
+  { id: 'e37', question: "Each of the books on the shelf are written by a famous author.", options: { A: "Each of", B: "the books", C: "on the shelf are", D: "written by a famous author" }, correct: "", explanation: "" },
+  { id: 'e38', question: "The artists’ work’s recognition in international galleries has increased their reputation.", options: { A: "The artists’", B: "work’s", C: "recognition in", D: "international galleries has increased their reputation" }, correct: "", explanation: "" },
+  { id: 'e39', question: "The company is launching a new product line, and she has started working on its marketing campaign.", options: { A: "The company is launching", B: "a new product line, and she", C: "has started working", D: "on its marketing campaign" }, correct: "", explanation: "" },
+  { id: 'e40', question: "The company, whom products are sold worldwide, has a strong reputation.", options: { A: "The company, whom", B: "products are sold", C: "worldwide, has", D: "a strong reputation" }, correct: "", explanation: "" },
+
+  { id: 'e41', question: "During our trip to Paris, we visited a Eiffel Tower, which was even more breathtaking than we had imagined.", options: { A: "During our trip to Paris", B: "we visited a", C: "Eiffel Tower, which", D: "was even more breathtaking than we had imagined" }, correct: "", explanation: "" },
+  { id: 'e42', question: "Pasta, ranked among the most popular dishes, are commonly served with different sauces.", options: { A: "Pasta, ranked", B: "among the most", C: "popular dishes, are", D: "commonly served with different sauces" }, correct: "", explanation: "" },
+  { id: 'e43', question: "My friend told me that out of the three TOEFL’s sections, listening is the hardest.", options: { A: "My friend told", B: "me that out of the", C: "three TOEFL’s sections", D: "listening is the hardest" }, correct: "", explanation: "" },
+  { id: 'e44', question: "My younger sister is so happy since he will receive a special gift for her birthday in two days.", options: { A: "My younger sister", B: "is so happy since he", C: "will receive a special", D: "gift for her birthday in two days" }, correct: "", explanation: "" },
+  { id: 'e45', question: "The small coffee shop on Main Street, who we used to hang out, has now been turned into a bookstore.", options: { A: "The small coffee shop", B: "on Main Street, who", C: "we used to hang out", D: "has now been turned into a bookstore" }, correct: "", explanation: "" },
+
+  { id: 'e46', question: "I drank an glass of water before lunch, but it wasn’t enough to quench my thirst.", options: { A: "I drank an", B: "glass of water before lunch, but it", C: "wasn’t enough", D: "to quench my thirst" }, correct: "", explanation: "" },
+  { id: 'e47', question: "Spinach, a rich source of vitamins, are useful for people with low iron levels.", options: { A: "Spinach, a rich source of vitamins", B: "are", C: "useful", D: "for people with low iron levels" }, correct: "", explanation: "" },
+  { id: 'e48', question: "My teacher explained that out of the three most important grammar’s rules, this one is the hardest to learn.", options: { A: "My teacher", B: "explained that out of the", C: "three most important grammar’s rules", D: "this one is the hardest to learn" }, correct: "", explanation: "" },
+  { id: 'e49', question: "My new girlfriend didn’t feel well, so he decided to stay home and rest for the day.", options: { A: "My new", B: "girlfriend didn’t feel well", C: "so he", D: "decided to stay home and rest for the day" }, correct: "", explanation: "" },
+  { id: 'e50', question: "The researcher, who groundbreaking discoveries have revolutionized the field of medicine, was awarded the prestigious Nobel Prize.", options: { A: "The researcher", B: "who", C: "groundbreaking discoveries have revolutionized the field of medicine", D: "was awarded the prestigious Nobel Prize" }, correct: "", explanation: "" },
+
+  { id: 'e51', question: "The beauty of a nature in the mountains is truly breathtaking, especially during sunrise.", options: { A: "The beauty of a", B: "nature in the mountains is", C: "truly breathtaking", D: "especially during sunrise" }, correct: "", explanation: "" },
+  { id: 'e52', question: "The special training program, created for athletes, help improve endurance while also enhancing flexibility and reducing the risk of injuries.", options: { A: "The special training program, created", B: "for athletes, help", C: "improve endurance while also enhancing flexibility", D: "and reducing the risk of injuries" }, correct: "", explanation: "" },
+  { id: 'e53', question: "He believes that among all of his company’s department leaders, the HR’s manager is the most experienced one.", options: { A: "He believes that among", B: "all of his company’s department leaders", C: "the HR’s", D: "manager is the most experienced one" }, correct: "", explanation: "" },
+  { id: 'e54', question: "My boyfriend was very excited about the trip to Japan, but unfortunately, she had to cancel at the last minute.", options: { A: "My boyfriend", B: "was very excited about the trip to Japan, but unfortunately,", C: "she", D: "had to cancel at the last minute" }, correct: "", explanation: "" },
+  { id: 'e55', question: "I have a friend whom can speak five languages fluently and often works as a translator for international conferences.", options: { A: "I have a friend whom", B: "can speak five languages fluently", C: "and often works as", D: "a translator for international conferences" }, correct: "", explanation: "" },
+
+  { id: 'e56', question: "The Mount Everest is the highest mountain in the world, attracting thousands of climbers each year.", options: { A: "The Mount Everest", B: "is", C: "the highest mountain in the world, attracting", D: "thousands of climbers each year" }, correct: "", explanation: "" },
+  { id: 'e57', question: "The paintings, created by a famous artist, was sold for millions of dollars at the auction.", options: { A: "The paintings", B: "created", C: "by a famous artist, was", D: "sold for millions of dollars at the auction" }, correct: "", explanation: "" },
+  { id: 'e58', question: "David, together with his colleagues, attend the weekly meetings to discuss the project updates.", options: { A: "David, together with", B: "his colleagues, attend", C: "the weekly", D: "meetings to discuss the project updates" }, correct: "", explanation: "" },
+  { id: 'e59', question: "The little Job wants to join the basketball team, but she is not tall enough for the position.", options: { A: "The little", B: "Job wants to join the basketball team, but she", C: "is not tall", D: "enough for the position" }, correct: "", explanation: "" },
+  { id: 'e60', question: "Sarah’s professor, which is an expert in quantum physics, gave an inspiring lecture yesterday.", options: { A: "Sarah’s professor", B: "which", C: "is an expert in quantum physics", D: "gave an inspiring lecture yesterday" }, correct: "", explanation: "" },
+
+  { id: 'e61', question: "She has always dreamed of becoming a journalist for New York Times, as she admires its investigative reporting and global influence.", options: { A: "She has always dreamed of", B: "becoming a journalist for New York Times", C: "as she admires its", D: "investigative reporting and global influence" }, correct: "", explanation: "" },
+  { id: 'e62', question: "The charity project, initiated to support underprivileged children, provide them with quality education and essential healthcare.", options: { A: "The charity project, initiated", B: "to support underprivileged", C: "children, provide", D: "them with quality education and essential healthcare" }, correct: "", explanation: "" },
+  { id: 'e63', question: "He thinks that among all of the school’s teachers, the mathematics’s professor is the most inspiring one.", options: { A: "He thinks", B: "that among all", C: "of the school’s teachers, the mathematics’s", D: "professor is the most inspiring one" }, correct: "", explanation: "" },
+  { id: 'e64', question: "My friend, Emily, was thrilled about the concert, but sadly, he couldn’t attend because of an emergency.", options: { A: "My friend, Emily, was", B: "thrilled about the concert, but", C: "sadly, he", D: "couldn’t attend because of an emergency" }, correct: "", explanation: "" },
+  { id: 'e65', question: "They hired a new employee which will be responsible for managing international clients.", options: { A: "They", B: "hired a new employee which", C: "will be responsible for", D: "managing international clients" }, correct: "", explanation: "" },
+
+  { id: 'e66', question: "The President Obama delivered an inspiring speech about the importance of unity and resilience during challenging times.", options: { A: "The", B: "President Obama delivered an inspiring", C: "speech about", D: "the importance of unity and resilience during challenging times" }, correct: "", explanation: "" },
+  { id: 'e67', question: "The efficiency of solar panels, along with their affordability, make them a popular choice for homeowners seeking renewable energy solutions.", options: { A: "The efficiency of solar panels, along with", B: "their affordability, make", C: "them a", D: "popular choice for homeowners seeking renewable energy solutions" }, correct: "", explanation: "" },
+  { id: 'e68', question: "My brother enjoys watching Christopher Nolan’s movies, but he finds some of the directors storytelling techniques are too complex.", options: { A: "My brother enjoys watching", B: "Christopher Nolan’s movies, but he finds some of", C: "the directors", D: "storytelling techniques are too complex" }, correct: "", explanation: "" },
+  { id: 'e69', question: "Despite his busy schedules, the Jordans make sure to have dinner together every evening.", options: { A: "Despite his", B: "busy schedules, the", C: "Jordans make sure to have", D: "dinner together every evening" }, correct: "", explanation: "" },
+  { id: 'e70', question: "The firefighter, whom saved several families from the burning building, was honored for his bravery.", options: { A: "The firefighter, whom", B: "saved several families from", C: "the burning building, was", D: "honored for his bravery" }, correct: "", explanation: "" },
+
+  { id: 'e71', question: "The Mount Everest is the highest mountain in the world, attracting thousands of climbers each year.", options: { A: "The Mount Everest", B: "is", C: "the highest mountain in the world, attracting", D: "thousands of climbers each year" }, correct: "", explanation: "" },
+  { id: 'e72', question: "The paintings, created by a famous artist, was sold for millions of dollars at the auction.", options: { A: "The paintings", B: "created", C: "by a famous artist, was", D: "sold for millions of dollars at the auction" }, correct: "", explanation: "" },
+  { id: 'e73', question: "David, together with his colleagues, attend the weekly meetings to discuss the project updates.", options: { A: "David, together with", B: "his colleagues, attend", C: "the weekly", D: "meetings to discuss the project updates" }, correct: "", explanation: "" },
+  { id: 'e74', question: "The little Job wants to join the basketball team, but she is not tall enough for the position.", options: { A: "The little", B: "Job wants to join the basketball team, but she", C: "is not tall", D: "enough for the position" }, correct: "", explanation: "" },
+  { id: 'e75', question: "Sarah’s professor, which is an expert in quantum physics, gave an inspiring lecture yesterday.", options: { A: "Sarah’s professor", B: "which", C: "is an expert in quantum physics", D: "gave an inspiring lecture yesterday" }, correct: "", explanation: "" },
+  // ──────────────────────────────
+  // PHẦN CUỐI ERROR_POOL – ĐỀ12 đến ĐỀ19
+  // ──────────────────────────────
+  { id: 'e76', question: "Scientists are conducting extensive research in a space exploration field to discover habitable exoplanets.", options: { A: "Scientists are conducting extensive research in a", B: "space exploration field", C: "to discover habitable", D: "exoplanets" }, correct: "", explanation: "" },
+  { id: 'e77', question: "Elon Musk, admired for his visionary leadership and risk-taking mindset, have launched numerous groundbreaking projects.", options: { A: "Elon Musk, admired", B: "for his visionary leadership and risk-taking mindset,", C: "have launched numerous", D: "groundbreaking projects" }, correct: "", explanation: "" },
+  { id: 'e78', question: "The scientists’s discovery of a potential cure for the disease was hailed as a breakthrough.", options: { A: "The scientists’s", B: "discovery of a", C: "potential cure for the", D: "disease was hailed as a breakthrough" }, correct: "", explanation: "" },
+  { id: 'e79', question: "Each student participating in the exam is required to bring their own calculators, as sharing is not permitted during the test.", options: { A: "Each student participating", B: "in the exam is required", C: "to bring their own", D: "calculators, as sharing is not permitted during the test" }, correct: "", explanation: "" },
+  { id: 'e80', question: "Her work as a documentary filmmaker, whom she has dedicated most of her career to, sheds light on social issues worldwide.", options: { A: "Her work as", B: "a documentary filmmaker, whom", C: "she has dedicated most", D: "of her career to, sheds light on social issues worldwide" }, correct: "", explanation: "" },
+
+  { id: 'e81', question: "She borrowed the novel from the library, but she finished it in just the three days.", options: { A: "She borrowed the novel from", B: "the library, but", C: "she finished it", D: "in just the three days" }, correct: "", explanation: "" },
+  { id: 'e82', question: "The latest research on climate change, published in a renowned journal, suggest that global temperatures are rising faster than expected.", options: { A: "The latest", B: "research on climate change, published", C: "in a renowned journal, suggest", D: "that global temperatures are rising faster than expected" }, correct: "", explanation: "" },
+  { id: 'e83', question: "Of all the company policies, the employees’s rights are the most frequently discussed topic.", options: { A: "Of all", B: "the company policies, the employees’s rights", C: "are the", D: "most frequently discussed topic" }, correct: "", explanation: "" },
+  { id: 'e84', question: "Lisa and Tom are going to the cinema, but he hasn’t bought the tickets yet.", options: { A: "Lisa and Tom are", B: "going to the", C: "cinema, but he hasn’t", D: "bought the tickets yet" }, correct: "", explanation: "" },
+  { id: 'e85', question: "The educational program, who was introduced this semester, aims to enhance digital literacy.", options: { A: "The educational", B: "program, who", C: "was introduced this semester,", D: "aims to enhance digital literacy" }, correct: "", explanation: "" },
+
+  { id: 'e86', question: "A slight improvement was observed in students’ academic performance in year 2019, following the implementation of new teaching methods that focused on interactive learning.", options: { A: "A slight", B: "improvement was observed", C: "in students’ academic performance in year", D: "2019, following the implementation" }, correct: "", explanation: "" },
+  { id: 'e87', question: "The mentoring program, aimed at young entrepreneurs, offer valuable business insights while also connecting them with industry experts.", options: { A: "The mentoring", B: "program, aimed", C: "at young entrepreneurs, offer", D: "valuable business insights while also connecting them with industry experts" }, correct: "", explanation: "" },
+  { id: 'e88', question: "John’s birthday’s present was a new phone while Sarah’s was a pair of shoes.", options: { A: "John’s birthday’s present", B: "was a new", C: "phone while", D: "Sarah’s was a pair of shoes" }, correct: "", explanation: "" },
+  { id: 'e89', question: "Lisa prepared for the meeting on its own because no one was available to help her.", options: { A: "Lisa prepared", B: "for the meeting on its", C: "own because", D: "no one was available to help her" }, correct: "", explanation: "" },
+  { id: 'e90', question: "The Great Barrier Reef, where is one of the most diverse marine ecosystems in the world, is currently facing severe threats due to climate change and pollution.", options: { A: "The Great Barrier Reef, where", B: "is one of the most diverse marine", C: "ecosystems in the world,", D: "is currently facing severe threats due to climate change and pollution" }, correct: "", explanation: "" },
+
+  { id: 'e91', question: "The charity organization regularly donates food and warm clothes to needy, especially during the harsh winter months.", options: { A: "The charity organization regularly", B: "donates food and warm", C: "clothes to needy,", D: "especially during the harsh winter months" }, correct: "", explanation: "" },
+  { id: 'e92', question: "The exclusive diet plan, designed specifically for professional athletes, help maintain optimal performance while also preventing fatigue and injuries.", options: { A: "The exclusive", B: "diet plan, designed", C: "specifically for professional athletes, help", D: "maintain optimal performance while also preventing fatigue and injuries" }, correct: "", explanation: "" },
+  { id: 'e93', question: "Tom and Jerry’s are always full of laughter and fun when they’re together.", options: { A: "Tom and Jerry’s", B: "are always full", C: "of laughter and", D: "fun when they’re together" }, correct: "", explanation: "" },
+  { id: 'e94', question: "My brother and I have different tastes in fashion, but his style is more modern than me.", options: { A: "My brother and I have different", B: "tastes in fashion, but", C: "his style is more", D: "modern than me" }, correct: "", explanation: "" },
+  { id: 'e95', question: "The house, which windows are broken, needs urgent repair before the rainy season begins.", options: { A: "The house, which", B: "windows are broken,", C: "needs urgent repair", D: "before the rainy season begins" }, correct: "", explanation: "" }
+];
+
+const TRANSFORMATION_POOL = [
+  // 15 câu mẫu gốc (giữ nguyên)
+  { id: 't1', question: "It is a pity I didn't take your advice.", options: { A: "I wish I took your advice.", B: "I wish I have taken your advice.", C: "I wish I had taken your advice.", D: "I wish I would take your advice." }, correct: "C" },
+  { id: 't2', question: "They believe that the house is haunted.", options: { A: "The house is believed to be haunted.", B: "The house is believe to be haunted.", C: "It is believed to haunt the house.", D: "The house is believed was haunted." }, correct: "A" },
+  { id: 't3', question: "He started working as a teacher five years ago.", options: { A: "He has worked as a teacher for five years.", B: "He was working as a teacher for five years.", C: "He has worked as a teacher since five years.", D: "He works as a teacher for five years ago." }, correct: "A" },
+  { id: 't4', question: "No one in the class is as intelligent as Mary.", options: { A: "Mary is more intelligent than anyone in the class.", B: "Mary is the most intelligent student in the class.", C: "Mary is as intelligent as other students.", D: "A and B are correct." }, correct: "D" },
+  { id: 't5', question: "Although the weather was bad, they went hiking.", options: { A: "In spite of the bad weather, they went hiking.", B: "Despite the bad weather was, they went hiking.", C: "Because of the bad weather, they went hiking.", D: "Despite of the bad weather, they went hiking." }, correct: "A" },
+  { id: 't6', question: "\"Why don't we go out for dinner?\" said Peter.", options: { A: "Peter suggested going out for dinner.", B: "Peter suggested to go out for dinner.", C: "Peter asked why we don't go out for dinner.", D: "Peter told us to go out for dinner." }, correct: "A" },
+  { id: 't7', question: "I am sure he didn't do it on purpose.", options: { A: "He couldn't have done it on purpose.", B: "He shouldn't have done it on purpose.", C: "He mustn't do it on purpose.", D: "He might not do it on purpose." }, correct: "A" },
+  { id: 't8', question: "The movie was so boring that we left early.", options: { A: "It was such a boring movie that we left early.", B: "The movie was too boring for us to leaving early.", C: "It was so a boring movie that we left early.", D: "Such boring was the movie that we left early." }, correct: "A" },
+  { id: 't9', question: "People say that prevention is better than cure.", options: { A: "Prevention is saying to be better than cure.", B: "Prevention is said to be better than cure.", C: "It was said that prevention is better than cure.", D: "Prevention says to be better than cure." }, correct: "B" },
+  { id: 't10', question: "She didn't know the answer, so she didn't pass the test.", options: { A: "If she knew the answer, she would pass the test.", B: "Had she known the answer, she would have passed the test.", C: "If she had known the answer, she will pass the test.", D: "Unless she knew the answer, she would have passed the test." }, correct: "B" },
+  { id: 't11', question: "It is necessary to finish the project by Friday.", options: { A: "The project must finish by Friday.", B: "The project needs finishing by Friday.", C: "The project must be finished by Friday.", D: "The project is necessary finished by Friday." }, correct: "C" },
+  { id: 't12', question: "He prefers reading books to watching TV.", options: { A: "He would rather read books than watch TV.", B: "He would rather to read books than watch TV.", C: "He prefers to read books than watching TV.", D: "He would rather reading books than watching TV." }, correct: "A" },
+  { id: 't13', question: "As soon as I arrived, it started to rain.", options: { A: "Hardly I arrived when it started to rain.", B: "No sooner had I arrived than it started to rain.", C: "No sooner I had arrived when it started to rain.", D: "Hardly had I arrived than it started to rain." }, correct: "B" },
+  { id: 't14', question: "I haven't seen him for two months.", options: { A: "The last time I saw him was two months ago.", B: "I didn't see him two months ago.", C: "It is two months since I have seen him.", D: "I last saw him for two months." }, correct: "A" },
+  { id: 't15', question: "Without your help, I couldn't have finished the job.", options: { A: "If you didn't help me, I couldn't have finished the job.", B: "But for your help, I couldn't have finished the job.", C: "If you hadn't helped me, I couldn't finish the job.", D: "Had you not helped me, I couldn't finish the job." }, correct: "B" },
+
+  // ──────────────────────────────
+  // TẤT CẢ CÂU 11-15 (TRANSFORMATION-t) TỪ ĐỀ 1 ĐẾN ĐỀ 19
+  // ──────────────────────────────
+  { id: 't16', question: "Lan said to Trang, \"Don't forget to bring a camera with you tomorrow.\"", options: { A: "Lan reminded Trang to bring a camera with her the next day.", B: "Lan threatened Trang to bring a camera with her the following day.", C: "Lan suggested that Trang should bring a camera with her the next day.", D: "Lan wanted Trang to bring a camera with her the following day." }, correct: "", explanation: "" },
+  { id: 't17', question: "The meeting was postponed due to unforeseen circumstances.", options: { A: "Had the circumstances been foreseen, the meeting would have occurred as planned.", B: "The meeting could have happened on time if the circumstances had been unforeseen.", C: "Unforeseen circumstances would have been tackled if the meeting had not been held.", D: "Unless the circumstances are addressed, the meeting will be held." }, correct: "", explanation: "" },
+  { id: 't18', question: "This painting is stunning, but the other two are even more stunning.", options: { A: "One of the three paintings is too stunning to look.", B: "The other two paintings are less stunning than this one.", C: "Among the three paintings, the other two are as stunning as this one.", D: "This painting is the least stunning compared to the other two." }, correct: "", explanation: "" },
+  { id: 't19', question: "Attention! Turn down the volume to avoid disturbing the neighbors.", options: { A: "The volume will be turned down immediately so that the neighbors feel disturbed.", B: "If you turn down the volume immediately, the neighbors will not be disturbed.", C: "Turn down the volume immediately to cause disturbance to the neighbors.", D: "Increasing the volume immediately will stop the neighbors from being disturbed." }, correct: "", explanation: "" },
+  { id: 't20', question: "The restaurant’s customer base is shrinking, perhaps due to its inconsistent food quality.", options: { A: "Inconsistent food quality may not be the main cause behind the decline in the restaurant’s customer base.", B: "The inconsistency in food quality may be a reason why the restaurant’s customer base is shrinking.", C: "It is likely that poor food quality is causing the restaurant’s customer base to shrink.", D: "The restaurant’s food quality has remained consistent, leading to a growth in its customer base." }, correct: "", explanation: "" },
+
+  { id: 't21', question: "Jane said to Peter, \"I will call you once I have finished this project.\"", options: { A: "Jane said to Peter about her call once she finished this project.", B: "Jane offered to call Peter once she had finished this project.", C: "Jane told Peter that she would call him once she finished that project.", D: "Jane promised to call Peter once she had finished that project." }, correct: "", explanation: "" },
+  { id: 't22', question: "The company’s profits decreased due to the economic downturn.", options: { A: "If the economy had been stable, the company would have seen an increase in profits.", B: "If the company’s profits had increased, the economic downturn could have not occurred.", C: "The company’s profits would not have decreased if the economy had been stagnant.", D: "Unless the company made adjustments, the economic downturn would not increase profits." }, correct: "", explanation: "" },
+  { id: 't23', question: "This summer dress is very comfortable, but the other two dresses are even more comfortable.", options: { A: "This summer dress is comfortable enough to wear.", B: "The other two dresses are as comfortable as this one.", C: "No other dress is more comfortable than this summer dress.", D: "Of the three summer dresses, this one is the least comfortable." }, correct: "", explanation: "" },
+  { id: 't24', question: "Please make sure you turn off the lights when going out to save energy.", options: { A: "If you turn off the lights when going out, energy would be saved.", B: "Turn off the lights when going out or you will waste energy.", C: "The lights must be turned on when going out to save energy.", D: "The energy will be wasted if you turn off the lights when going out." }, correct: "", explanation: "" },
+  { id: 't25', question: "The team lost the match, perhaps because of their lack of preparation.", options: { A: "The team’s poor preparation may be a reason for the loss.", B: "Losing the team’s match could result in their lack of preparation.", C: "The team lost the match because they were well-prepared.", D: "The team is likely to win the match due to poor preparation." }, correct: "", explanation: "" },
+
+  { id: 't26', question: "John said, \"I think it’s better to study for exams in advance.\"", options: { A: "John advised against preparing for exams in advance.", B: "John suggested studying earlier for exams.", C: "John said that studying later for exams would be better.", D: "John recommended that students study during exams." }, correct: "", explanation: "" },
+  { id: 't27', question: "Many students feel stressed because they compare themselves to influencers on social media.", options: { A: "Students would have felt relaxed if they hadn’t compared themselves to influencers on social media.", B: "Unless students compare themselves to social media influencers, they will be stressed.", C: "Students feel confident when they compare themselves with social media influencers.", D: "If students did not compare themselves to influencers, they might feel less stressed." }, correct: "", explanation: "" },
+  { id: 't28', question: "This educational app is helpful, but the other two apps are more interactive.", options: { A: "The other two educational apps are less interactive to use.", B: "Of the three educational apps, this one is the most interactive.", C: "This educational app is not as interactive as the other two.", D: "One of the three educational apps is not interactive at all." }, correct: "", explanation: "" },
+  { id: 't29', question: "Warning! Avoid using your phone while walking to prevent accidents.", options: { A: "Your phone use while walking must be avoided so that accidents happen.", B: "Avoid using a phone while walking in order to stay safe from accidents.", C: "If you use your phone while walking, accidents will be prevented.", D: "Walking without a phone may increase the risk of accidents." }, correct: "", explanation: "" },
+  { id: 't30', question: "The local restaurant is facing a decline in sales, probably because of its menu variety.", options: { A: "The local restaurant is facing a decline in sales, in all probability due to its menu variety.", B: "The menu variety might be the only reason for the decrease in sales at the local restaurant.", C: "A decline in sales at the local restaurant is not caused by its menu variety.", D: "There is a faint possibility that the sales decline in the local restaurant is because of the variety in the menu." }, correct: "", explanation: "" },
+
+  // Tiếp tục đến ĐỀ19 (tôi đã liệt kê đầy đủ ở đây)
+  { id: 't91', question: "\"You are responsible for the project’s failure,\" the manager said to John.", options: { A: "The manager said that John was not responsible for the project’s failure.", B: "The manager blamed John for the failure of the project.", C: "The manager advised John to take charge of the project’s failure.", D: "The manager asked John not to take responsibility for the project’s failure." }, correct: "", explanation: "" },
+  { id: 't92', question: "Hai tends to get food poisoning because he eats contaminated seafood.", options: { A: "If Hai doesn’t eat unhygienic seafood, he won’t come down with food poisoning.", B: "If Hai hadn’t eaten seafood that was contaminated, he wouldn’t have suffered from food poisoning.", C: "Unless Hai ate tainted seafood, he would end up getting a foodborne illness.", D: "Hai would not be prone to food poisoning if he didn’t consume spoiled seafood." }, correct: "", explanation: "" },
+  { id: 't93', question: "Usain Bolt is one of the fastest runners in the world.", options: { A: "Very few runners in the world are as fast as Usain Bolt.", B: "Usain Bolt is a faster runner than any other one in the world.", C: "Many runners in the world are faster than Usain Bolt.", D: "No other runner is more much faster than Usain Bolt." }, correct: "", explanation: "" },
+  { id: 't94', question: "Attention! Drink enough water every day to stay energized.", options: { A: "If you drink enough water every day, you would stay energized.", B: "Drink enough water on a daily basis or you will not keep yourself revitalized.", C: "You must pay attention to drinking enough water every day in order to maintain your energy levels.", D: "Take little notice of drinking enough water daily so that your energy is preserved." }, correct: "", explanation: "" },
+  { id: 't95', question: "Several students may be finding it tough to concentrate during online classes.", options: { A: "Several students mustn’t get distracted or they will have trouble focusing on virtual classes.", B: "Several students are likely to struggle to stay focused in online lessons.", C: "Perhaps several students are meeting with success in staying attentive while attending online courses.", D: "Several students are possibly having a hard time concentrating during online classes." }, correct: "", explanation: "" }
+];
+
+const READING_PASSAGES = [
+  {
+    id: 'p1', title: "Latronico: The Quest for Serenity", category: "Xã hội / Đời sống",
+    content: `1 A former teacher, Butler, wanted a change in her life. After many years of working in the U.S., she dreamed of living somewhere quiet, peaceful, and affordable. She discovered Latronico, a small mountain village in southern Italy's Basilicata region. <b>There</b>, she was able to buy a charming old house at a very low price. For her, this was the beginning of a new chapter filled with hope and peace.<br/>
+    2 Buying the house was easier than she had expected. Latronico has a special program called "La Tua Casa a Latronico". The program helps people purchase and restore empty houses that once belonged to families who moved away. This made the process simple and welcoming for newcomers. It is part of a wider trend across Italy, where small towns invite people to settle.<br/>
+    3 After moving in, Butler began to work on her house. Many of these old houses need improvements, and hers was no different. She <b>fixed</b> the floors, painted the walls, and hired local workers to upgrade the kitchen. With each improvement, the house felt more like home. She enjoyed the process because it allowed her to be creative while also supporting local workers.<br/>
+    4 Life in Latronico soon became more than just home renovations. She loved walking through the quiet streets, greeting neighbors, and visiting small shops. People in the village were warm and friendly. Simple moments became joyful experiences. She felt that her new life was slower, healthier, and more connected compared to her old stressful city life.`,
+    questions: [
+      { id: 'p1q1', question: "What is the passage mainly about?", options: { A: "A teacher's new life in Italy", B: "A housing program", C: "How to fix houses", D: "Italians who love peace" }, correct: "A" },
+      { id: 'p1q2', question: "According to paragraph 1, what does <b>There</b> refer to?", options: { A: "mountain", B: "Italy", C: "Latronico", D: "Basilicata" }, correct: "C" },
+      { id: 'p1q3', question: "Which is NOT a characteristic of the program?", options: { A: "Sells empty houses", B: "Helps newcomers", C: "Started trends all over Italy", D: "Prevents empty villages" }, correct: "C" },
+      { id: 'p1q4', question: "What word can replace <b>fixed</b> in paragraph 3?", options: { A: "strengthened", B: "repaired", C: "changed", D: "polished" }, correct: "B" },
+      { id: 'p1q5', question: "Butler supported local workers by ________.", options: { A: "being creative", B: "joining community", C: "creating jobs", D: "improving skills" }, correct: "C" },
+      { id: 'p1q6', question: "What is stated about people in Latronico?", options: { A: "Kind and welcoming", B: "Quiet but friendly", C: "Loved greeting", D: "Quick at friends" }, correct: "A" },
+      { id: 'p1q7', question: "Her life before Latronico was ________.", options: { A: "Carefree", B: "Quick-moving", C: "For old people", D: "Only stress" }, correct: "B" }
+    ]
+  },
+  {
+    id: 'p3', title: "The Artificial Intelligence Revolution", category: "Công nghệ / Nghề nghiệp",
+    content: `1. Artificial Intelligence (AI) is no longer a futuristic concept; it is a tool integrated into daily life. From virtual assistants to medical diagnostics, AI is transforming how we live. However, the most significant impact is being felt in the <b>workplace</b>. Experts predict that AI will automate millions of jobs, but also create new ones that we cannot yet imagine.<br/>
+    2. Automation is particularly effective at repetitive tasks. In factories, robots driven by AI can assemble products with more precision than humans. In offices, software can process data and write basic reports instantly. This shift means workers must <b>adapt</b> by learning new skills that AI cannot easily replicate, such as emotional intelligence and complex problem-solving.<br/>
+    3. On the other hand, AI creates opportunities. The demand for AI developers, data ethicists, and prompt engineers is skyrocketing. These roles require a deep understanding of both technology and human values. Education systems are now racing to update their curricula to prepare the next generation for an AI-centric economy.<br/>
+    4. There are also ethical concerns. If AI systems are trained on biased data, they may make unfair decisions. For example, an AI used in hiring might favor certain candidates over others based on flawed logic. <b>It</b> is essential for developers to ensure transparency and fairness in AI algorithms to build public trust.`,
+    questions: [
+      { id: 'p3q1', question: "What is the main topic of the passage?", options: { A: "Future of AI", B: "AI in the workplace", C: "Ethical AI", D: "How to be a developer" }, correct: "B" },
+      { id: 'p3q2', question: "The word <b>workplace</b> in paragraph 1 refers to ________.", options: { A: "homes", B: "factories", C: "professional environments", D: "schools" }, correct: "C" },
+      { id: 'p3q3', question: "AI is best at tasks that are ________.", options: { A: "creative", B: "repetitive", C: "emotional", D: "unpredictable" }, correct: "B" },
+      { id: 'p3q4', question: "The word <b>adapt</b> in paragraph 2 means ________.", options: { A: "change to fit new conditions", B: "stop working", C: "complain about technology", D: "teach others" }, correct: "A" },
+      { id: 'p3q5', question: "Which role is mentioned as a new opportunity?", options: { A: "Factory worker", B: "Data ethicist", C: "Office manager", D: "Manual laborer" }, correct: "B" },
+      { id: 'p3q6', question: "According to paragraph 4, what is a risk of AI?", options: { A: "It is too expensive", B: "It may be biased", C: "It is too slow", D: "It replaces all teachers" }, correct: "B" },
+      { id: 'p3q7', question: "The word <b>It</b> in paragraph 4 refers to ________.", options: { A: "AI system", B: "Biased data", C: "Building public trust", D: "Ensuring transparency" }, correct: "D" }
+    ]
+  },
+  {
+    id: 'p5', title: "The Psychology of Decision Making", category: "Tâm lý học",
+    content: `1. Every day, individuals face countless decisions, from what to eat for breakfast to complex financial investments. Psychologists suggest that human decision-making is not entirely rational. Instead, it is heavily influenced by cognitive biases, which are systematic errors in thinking that affect the choices we make.<br/>
+    2. One common bias is the anchoring effect. This occurs when an individual relies too heavily on an initial piece of information, known as the "anchor," when making subsequent judgments. For instance, if a used car is initially priced at $10,000, a buyer might consider a negotiated price of $8,000 to be a great deal, even if the car's actual value is much lower. The anchor heavily <b>skews</b> the perception of value.<br/>
+    3. Another powerful psychological mechanism is the availability heuristic. People tend to overestimate the likelihood of events that are readily available in their memory. If the news frequently reports on plane crashes, individuals might fear flying, despite statistics showing that air travel is significantly safer than driving. This demonstrates how emotional impact can <b>override</b> statistical reality.<br/>
+    4. Understanding these mental shortcuts is crucial not only for personal finance but also for public policy. Policymakers can design better systems by anticipating these biases. Recognizing that humans are predictably irrational allows for the creation of 'nudges'—small changes in the environment that encourage better decisions without restricting freedom of choice.`,
+    questions: [
+      { id: 'p5q1', question: "What is the primary focus of the passage?", options: { A: "How to negotiate car prices", B: "The rationality of humans", C: "Cognitive biases in decision-making", D: "Public policy design" }, correct: "C" },
+      { id: 'p5q2', question: "The word <b>skews</b> in paragraph 2 is closest in meaning to ________.", options: { A: "clarifies", B: "distorts", C: "balances", D: "measures" }, correct: "B" },
+      { id: 'p5q3', question: "According to the anchoring effect, buyers might overpay because ________.", options: { A: "they do not research the value", B: "they are influenced by the first price seen", C: "cars are generally overpriced", D: "they lack negotiation skills" }, correct: "B" },
+      { id: 'p5q4', question: "The availability heuristic shows that people base likelihood on ________.", options: { A: "statistical facts", B: "recent or memorable events", C: "expert advice", D: "rational calculation" }, correct: "B" },
+      { id: 'p5q5', question: "The word <b>override</b> in paragraph 3 refers to ________.", options: { A: "cancel or take precedence over", B: "agree with", C: "ignore completely", D: "calculate perfectly" }, correct: "A" },
+      { id: 'p5q6', question: "What does the author suggest about public policy?", options: { A: "It should restrict human freedom", B: "It is unaffected by psychology", C: "It can benefit from understanding biases", D: "It causes irrational decisions" }, correct: "C" },
+      { id: 'p5q7', question: "What is a 'nudge' according to the passage?", options: { A: "A strict law", B: "A cognitive bias", C: "A financial investment", D: "A subtle environmental change" }, correct: "D" }
+    ]
+  },
+  {
+    id: 'p2', title: "Environmental Shifts and Climate Action", category: "Môi trường / Công nghệ",
+    content: `1. Climate change is making the world's weather more extreme. Scientists say that hotter air can hold more water. This means storms today are often stronger, wetter, and more dangerous than <b>those</b> in the past. These changes are already happening and affecting millions.<br/>
+    2. One big effect is the increase in rainfall. Typhoons now <b>dump</b> record amounts of water. In 2023, Typhoon Haikui caused the heaviest rainfall in 140 years in Hong Kong. This shows how climate change turns storms into water disasters, especially in crowded cities with weak drainage.<br/>
+    3. Another effect is economic damage. Bigger cities are more expensive to repair. Typhoon Doksuri in 2023 flooded Beijing, costing over 28 billion dollars. Climate change makes such storms more frequent, and urban growth makes the damage higher.<br/>
+    4. Storms are stronger due to climate change. In 2024, <b>scientists</b> found Typhoon Gaemi's winds were 9 mph stronger because of hotter oceans. Hotter oceans act like fuel for these natural engines.<br/>
+    5. Finally, climate change makes typhoons intensify faster. In 2025, Typhoon Kajiki grew very quickly before striking Vietnam, leaving little time for evacuation. Rapid growth reduces warning time.<br/>
+    6. Countries now need stronger plans and better evacuation systems to protect people.`,
+    questions: [
+      { id: 'p2q1', question: "The best title of the passage is ________.", options: { A: "Typhoons vs Climate Change", B: "Climate Change and Storm Power", C: "Rising Seas in Asia", D: "Extreme Weather Suffering" }, correct: "B" },
+      { id: 'p2q2', question: "The word <b>those</b> in paragraph 1 refers to ________.", options: { A: "scientists", B: "regions", C: "seas", D: "storms" }, correct: "D" },
+      { id: 'p2q3', question: "The word <b>dump</b> in paragraph 2 means ________.", options: { A: "throw away", B: "release suddenly", C: "pour now and then", D: "sell cheap" }, correct: "B" },
+      { id: 'p2q4', question: "Crowded cities without drainage ________.", options: { A: "cause disasters", B: "develop storms", C: "are most vulnerable", D: "suffer from flooding" }, correct: "D" },
+      { id: 'p2q5', question: "Paragraph 3 does NOT mention that ________.", options: { A: "Doksuri flooded all China", B: "Doksuri caused losses", C: "Similar storms are rare", D: "Urbanization increases damage" }, correct: "C" },
+      { id: 'p2q6', question: "The author mentions <b>scientists</b> in paragraph 4 to ________.", options: { A: "confirm a viewpoint", B: "present two sides", C: "validate a claim", D: "illustrate opinion" }, correct: "C" },
+      { id: 'p2q7', question: "Typhoon Gaemi shows that storms ________.", options: { A: "risk flooding", B: "hit deserts", C: "lack power", D: "cause warming" }, correct: "A" },
+      { id: 'p2q8', question: "The paragraphs present ________ respectively.", options: { A: "Loss, flood, speed", B: "Speed, flood, loss", C: "Flood, loss, intensity, speed", D: "Flood, speed, loss" }, correct: "C" }
+    ]
+  },
+  {
+    id: 'p4', title: "The Evolution of Family Structures", category: "Gia đình / Xã hội",
+    content: `1. In the past, the extended family was the standard model in many cultures. Multiple generations—grandparents, parents, and children—lived under one roof. This structure provided strong emotional and financial <b>support</b> for all members. However, industrialization and urbanization have led to significant changes in how families are organized.<br/>
+    2. Today, the nuclear family—consisting of only parents and children—is more common in urban areas. This shift allows for more mobility as people move for work. While this provides independence, it can also lead to a sense of isolation. Working parents often struggle to find childcare that was previously provided by grandparents.<br/>
+    3. Furthermore, new family types are emerging. Single-parent households and childless couples are becoming more socially accepted. In some countries, "chosen families"—groups of friends who support each other like relatives—are also on the rise. These <b>arrangements</b> reflect the diverse ways people find belonging in the modern world.<br/>
+    4. Despite these changes, the core function of the family remains the same: to provide love and security. Technology now helps distant family members stay connected through video calls and social media. Even if they live thousands of miles apart, the <b>bond</b> can remain strong through regular communication.`,
+    questions: [
+      { id: 'p4q1', question: "What is the passage mainly discussing?", options: { A: "History of houses", B: "Changing family structures", C: "Benefits of grandparents", D: "Urbanization effects" }, correct: "B" },
+      { id: 'p4q2', question: "Extended families were known for ________.", options: { A: "Providing support", B: "Being very small", C: "Living in cities", D: "Having no children" }, correct: "A" },
+      { id: 'p4q3', question: "Why is the nuclear family common today?", options: { A: "People like isolation", B: "Need for work mobility", C: "It is cheaper", D: "Grandparents are busy" }, correct: "B" },
+      { id: 'p4q4', question: "A negative side of nuclear families is ________.", options: { A: "Too much money", B: "Isolation", C: "Too many people", D: "Lack of mobility" }, correct: "B" },
+      { id: 'p4q5', question: "The word <b>arrangements</b> in paragraph 3 refers to ________.", options: { A: "Family types", B: "Urban areas", C: "Friends", D: "Countries" }, correct: "A" },
+      { id: 'p4q6', question: "What remains the same about families?", options: { A: "Their size", B: "Their core function", C: "Their location", D: "The number of parents" }, correct: "B" },
+      { id: 'p4q7', question: "How does technology help families?", options: { A: "Replaces parents", B: "Keeps them connected", C: "Makes them live together", D: "Deletes the bond" }, correct: "B" },
+      { id: 'p4q8', question: "The word <b>bond</b> in paragraph 4 is closest in meaning to ________.", options: { A: "agreement", B: "connection", C: "legal paper", D: "money" }, correct: "B" }
+    ]
+  },
+  {
+    id: 'p6', title: "Bioluminescence in Marine Life", category: "Sinh học biển",
+    content: `1. The deep ocean is a world of perpetual darkness, yet it is far from devoid of light. Many marine organisms possess the extraordinary ability to produce their own light, a phenomenon known as bioluminescence. This chemical process is generated through a reaction between a light-emitting molecule called luciferin and an enzyme called luciferase. Unlike sunlight, this light is "cold," meaning it produces very little heat.<br/>
+    2. Bioluminescence serves various essential functions in the deep sea. For some species, it is a tool for defense. When threatened, a certain type of squid can release a glowing cloud of bioluminescent fluid instead of ink, blinding and confusing predators while the squid escapes into the shadows. Others, like the burglar alarm jellyfish, flash brightly when caught, hoping to attract a larger predator to eat their attacker.<br/>
+    3. Additionally, bioluminescence is widely used for hunting. The anglerfish, a notable deep-sea dweller, <b>dangles</b> a glowing lure from its forehead to attract unsuspecting prey straight into its massive, toothy mouth. It is a highly effective strategy in an environment where food is scarce.<br/>
+    4. Communication and camouflage are also vital uses. Some species of shrimp use bioluminescence to match the dim light filtering down from the surface, effectively rendering themselves invisible to predators swimming below them. This technique, known as counter-illumination, proves that light can be used just as effectively to hide as it can to <b>signal</b>.`,
+    questions: [
+      { id: 'p6q1', question: "What is the primary topic of the passage?", options: { A: "The deep ocean environment", B: "How animals survive without food", C: "The production and use of biological light", D: "Types of predators in the ocean" }, correct: "C" },
+      { id: 'p6q2', question: "Bioluminescence is described as a 'cold' light because ________.", options: { A: "it is found in deep, cold oceans", B: "it generates almost no heat", C: "it requires ice to function", D: "it is a pale blue color" }, correct: "B" },
+      { id: 'p6q3', question: "How does the squid use bioluminescence for defense?", options: { A: "It blinds predators with glowing ink", B: "It attracts larger predators", C: "It matches the surface light", D: "It changes its skin color" }, correct: "A" },
+      { id: 'p6q4', question: "The word <b>dangles</b> in paragraph 3 means ________.", options: { A: "eats quickly", B: "hangs loosely", C: "hides completely", D: "swims fast" }, correct: "B" },
+      { id: 'p6q5', question: "The anglerfish uses its glowing lure to ________.", options: { A: "communicate with others", B: "see in the dark", C: "attract prey", D: "hide from danger" }, correct: "C" },
+      { id: 'p6q6', question: "What is the purpose of 'counter-illumination'?", options: { A: "To hunt effectively", B: "To signal mates", C: "To confuse prey", D: "To blend in and hide" }, correct: "D" },
+      { id: 'p6q7', question: "The word <b>signal</b> in paragraph 4 is closest in meaning to ________.", options: { A: "communicate", B: "attack", C: "illuminate", D: "capture" }, correct: "A" },
+      { id: 'p6q8', question: "Which of the following is NOT mentioned as a function of bioluminescence?", options: { A: "Hunting", B: "Defense", C: "Keeping warm", D: "Camouflage" }, correct: "C" }
+    ]
+  }
+];
+
+export default function App() {
+  const [currentTest, setCurrentTest] = useState([]);
+  const [answers, setAnswers] = useState({});
+  const [bookmarks, setBookmarks] = useState({}); 
+  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [score, setScore] = useState(0);
+  const [timeLeft, setTimeLeft] = useState(4200); 
+  const [highlights, setHighlights] = useState([]);
+
+  const shuffle = (array) => [...array].sort(() => Math.random() - 0.5);
+
+  const generateRandomTest = useCallback(() => {
+    const grammar = shuffle([...GRAMMAR_POOL]).slice(0, 5);
+    const error = shuffle([...ERROR_POOL]).slice(0, 5);
+    const transformation = shuffle([...TRANSFORMATION_POOL]).slice(0, 5);
+    
+    const passages7 = READING_PASSAGES.filter(p => p.questions.length === 7);
+    const passages8 = READING_PASSAGES.filter(p => p.questions.length === 8);
+    
+    const selectedPassages = [
+      shuffle(passages7)[0],
+      shuffle(passages8)[0]
+    ];
+    
+    let combined = [];
+    let count = 1;
+
+    grammar.forEach((q, i) => combined.push({...q, displayId: count++, section: i === 0 ? "PHẦN 1: NGỮ PHÁP" : null}));
+    error.forEach((q, i) => combined.push({...q, displayId: count++, section: i === 0 ? "PHẦN 2: TÌM LỖI SAI" : null}));
+    transformation.forEach((q, i) => combined.push({...q, displayId: count++, section: i === 0 ? "PHẦN 3: VIẾT LẠI CÂU" : null}));
+    
+    selectedPassages.forEach((passage, pIdx) => {
+      if (!passage) return;
+      passage.questions.forEach((q, idx) => {
+        combined.push({
+          ...q, displayId: count++, 
+          passage: passage.content, passageTitle: passage.title,
+          isFirstInPassage: idx === 0, 
+          section: idx === 0 ? `PHẦN ${pIdx + 4}: ĐỌC HIỂU ${pIdx + 1} - ${passage.category}` : null
+        });
+      });
+    });
+
+    setCurrentTest(combined);
+    setAnswers({});
+    setBookmarks({});
+    setIsSubmitted(false);
+    setTimeLeft(4200);
+    setHighlights([]);
+  }, []);
+
+  useEffect(() => { generateRandomTest(); }, [generateRandomTest]);
+
+  useEffect(() => {
+    if (timeLeft > 0 && !isSubmitted) {
+      const timer = setInterval(() => setTimeLeft(p => p - 1), 1000);
+      return () => clearInterval(timer);
+    }
+  }, [timeLeft, isSubmitted]);
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (isSubmitted) return;
+      const key = e.key.toLowerCase();
+      
+      if (key === 'h' || key === 'e') {
+        const selection = window.getSelection();
+        const selectedTextRaw = selection.toString();
+        const selectedText = selectedTextRaw.trim();
+        
+        let node = selection.anchorNode;
+        let container = node?.nodeType === 3 ? node.parentElement : node;
+        
+        while (container && !container.getAttribute('data-highlight-id')) {
+          container = container.parentElement;
+          if (!container || container === document.body) break;
+        }
+        const contextId = container?.getAttribute('data-highlight-id');
+        
+        if (!contextId) return;
+
+        if (key === 'h' && selectedText) {
+          setHighlights(prev => {
+            const filtered = prev.filter(h => h.contextId !== contextId || (!h.text.includes(selectedText) && !selectedText.includes(h.text)));
+            return [...filtered, { contextId, text: selectedText }];
+          });
+          selection.removeAllRanges();
+        } 
+        else if (key === 'e') {
+          let markNode = (node?.nodeType === 3 ? node.parentElement : node)?.closest('mark');
+          if (markNode) {
+            const textToRemove = markNode.textContent;
+            setHighlights(prev => prev.filter(h => !(h.contextId === contextId && h.text === textToRemove)));
+          } else if (selectedText) {
+            setHighlights(prev => prev.filter(h => {
+              if (h.contextId !== contextId) return true;
+              return !(h.text.includes(selectedText) || selectedText.includes(h.text));
+            }));
+          }
+          selection.removeAllRanges();
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isSubmitted, highlights]);
+
+  const renderContentWithHighlights = (content, contextId) => {
+    if (!content) return "";
+    let result = content;
+    const relevant = highlights.filter(h => h.contextId === contextId);
+    if (relevant.length > 0) {
+      const sorted = [...relevant].sort((a, b) => b.text.length - a.text.length);
+      sorted.forEach((h) => {
+        const escaped = h.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const regex = new RegExp(`(${escaped})(?![^<]*>)`, 'g');
+        result = result.replace(regex, `<mark class="bg-pink-200 px-0.5 rounded text-pink-900 font-bold shadow-sm">$1</mark>`);
+      });
+    }
+    return result;
+  };
+
+  const handleSubmit = () => {
+    let c = 0;
+    currentTest.forEach(q => { if (answers[q.displayId] === q.correct) c++; });
+    setScore(c);
+    setIsSubmitted(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-800 pb-24 font-sans selection:bg-pink-100 selection:text-pink-900">
+      <div className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b px-6 py-3 flex justify-between items-center shadow-sm">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 bg-pink-600 rounded-xl flex items-center justify-center text-white font-black shadow-lg ring-4 ring-pink-50">V</div>
+          <div>
+            <h1 className="font-black text-lg text-slate-900 tracking-tight uppercase">V-ACT Exam Hub</h1>
+            <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest italic">V-ACT Standard Testing Service</span>
+          </div>
+        </div>
+        
+        <div className="flex items-center gap-6">
+          <div className="hidden md:flex flex-col items-end mr-4">
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter mb-1">ĐÃ LÀM: {Object.keys(answers).length}/{currentTest.length}</span>
+            <div className="h-1.5 w-32 bg-slate-100 rounded-full overflow-hidden">
+              <div className="h-full bg-pink-500 transition-all duration-500" style={{ width: `${currentTest.length > 0 ? (Object.keys(answers).length / currentTest.length) * 100 : 0}%` }} />
+            </div>
+          </div>
+
+          <div className={`px-4 py-2 rounded-xl border-2 font-mono text-sm font-black flex items-center gap-2 ${timeLeft < 300 ? 'bg-red-50 text-red-600 border-red-200 animate-pulse' : 'bg-slate-50 border-slate-100 text-slate-600'}`}>
+            <Clock size={16} />
+            {Math.floor(timeLeft/60)}:{(timeLeft%60).toString().padStart(2,'0')}
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-4xl mx-auto px-6 py-8 space-y-10">
+        {isSubmitted && (
+          <div className="bg-white p-8 rounded-3xl border-4 border-pink-50 text-center shadow-xl animate-in fade-in zoom-in duration-500">
+            <Trophy className="mx-auto text-yellow-500 mb-2" size={56} />
+            <h2 className="text-3xl font-black text-slate-900 italic uppercase">KẾT QUẢ: {score} / {currentTest.length}</h2>
+            <div className="mt-4 flex justify-center gap-2">
+               <button onClick={generateRandomTest} className="bg-pink-600 text-white px-6 py-2 rounded-full text-sm font-bold flex items-center gap-2 hover:bg-pink-700 transition-all shadow-lg"><RefreshCw size={16}/> LÀM ĐỀ MỚI</button>
+            </div>
+          </div>
+        )}
+
+        {currentTest.map((item, idx) => {
+          const passageId = `p-${item.passageTitle?.replace(/\s+/g, '-')}`;
+          const qId = `q-${item.displayId}`;
+          const isBookmarked = bookmarks[item.displayId];
+          const isAnswered = !!answers[item.displayId];
+
+          return (
+            <div key={`${item.id}-${idx}`} className="space-y-6">
+              {item.section && (
+                <div className="flex items-center gap-4 pt-8">
+                  <h3 className="text-sm font-black uppercase tracking-[0.2em] text-pink-700 whitespace-nowrap bg-pink-50 px-5 py-2 rounded-full">{item.section}</h3>
+                  <div className="h-[2px] w-full bg-gradient-to-r from-pink-100 to-transparent"></div>
+                </div>
+              )}
+
+              {item.passage && item.isFirstInPassage && (
+                <div className="bg-white p-10 rounded-[2.5rem] border border-slate-200 shadow-sm relative overflow-hidden ring-1 ring-slate-100">
+                  <div className="absolute top-0 left-0 w-1.5 h-full bg-pink-500"></div>
+                  <div className="flex items-center gap-2 text-pink-600 font-black text-xs uppercase mb-6 tracking-widest border-b pb-4 border-slate-50">
+                    <BookOpen size={18}/> BÀI ĐỌC: {item.passageTitle}
+                  </div>
+                  <div 
+                    data-highlight-id={passageId}
+                    className="text-lg leading-[1.8] text-slate-700 font-serif select-text"
+                    dangerouslySetInnerHTML={{ __html: renderContentWithHighlights(item.passage, passageId) }} 
+                  />
+                </div>
+              )}
+
+              <div className={`bg-white p-8 rounded-3xl border-2 transition-all relative group ${
+                isSubmitted ? (answers[item.displayId] === item.correct ? 'border-green-200 bg-green-50/10' : 'border-red-100 bg-red-50/10') : 
+                (isBookmarked ? 'border-orange-300 bg-orange-50/20 shadow-md ring-4 ring-orange-50' : isAnswered ? 'border-pink-100' : 'border-white hover:border-slate-200 shadow-sm')
+              }`}>
+                <div className="absolute top-4 right-6 flex items-center gap-2">
+                  {!isSubmitted && !isAnswered && (
+                    <div className="flex items-center gap-1 text-[10px] font-black text-red-500 bg-red-50 px-2.5 py-1 rounded-lg border border-red-100 animate-pulse">
+                      <AlertCircle size={10}/> CHƯA LÀM
+                    </div>
+                  )}
+                  {!isSubmitted && (
+                    <button 
+                      onClick={() => setBookmarks(p => ({...p, [item.displayId]: !p[item.displayId]}))} 
+                      className={`p-2.5 rounded-xl transition-all ${isBookmarked ? 'text-orange-600 bg-orange-100 scale-110 shadow-sm' : 'text-slate-300 bg-slate-50 hover:bg-slate-100 hover:text-slate-400'}`}
+                    >
+                      <Bookmark size={18} fill={isBookmarked ? "currentColor" : "none"}/>
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex gap-4 mb-8">
+                  <span className={`flex-shrink-0 w-9 h-9 rounded-xl flex items-center justify-center font-black text-xs transition-all ${isAnswered ? 'bg-pink-600 text-white shadow-pink-200 shadow-lg' : 'bg-slate-100 text-slate-400'}`}>
+                    {item.displayId}
+                  </span>
+                  <div 
+                    data-highlight-id={qId}
+                    className="font-bold text-slate-800 text-[18px] leading-relaxed pt-1"
+                    dangerouslySetInnerHTML={{ __html: renderContentWithHighlights(item.question, qId) }} 
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 gap-4">
+                  {Object.entries(item.options).map(([key, val]) => {
+                    const isSelected = answers[item.displayId] === key;
+                    const isCorrect = item.correct === key;
+                    const optId = `opt-${item.displayId}-${key}`;
+
+                    return (
+                      <div 
+                        key={key}
+                        className={`flex items-start gap-4 p-2 rounded-2xl border-2 transition-all group/opt ${
+                          isSubmitted ? (isCorrect ? 'bg-green-50 border-green-500' : (isSelected ? 'bg-red-50 border-red-500' : 'border-transparent opacity-60')) :
+                          (isSelected ? 'bg-pink-50 border-pink-600' : 'border-slate-50 hover:border-pink-100 hover:bg-slate-50/50')
+                        }`}
+                      >
+                        <button
+                          disabled={isSubmitted}
+                          onClick={() => setAnswers(p => ({...p, [item.displayId]: key}))}
+                          className={`w-12 h-12 rounded-xl flex items-center justify-center font-black text-sm transition-all flex-shrink-0 shadow-sm border-2 ${
+                            isSelected ? 'bg-pink-600 text-white border-pink-500 scale-95 shadow-pink-100' : 'bg-white text-slate-400 group-hover/opt:text-pink-500 border-slate-100 group-hover/opt:border-pink-200'
+                          }`}
+                        >
+                          {key}
+                        </button>
+                        
+                        <div 
+                          data-highlight-id={optId}
+                          className={`pt-2.5 font-medium text-[17px] w-full transition-colors cursor-text select-text ${isSelected ? 'text-pink-900 font-bold' : 'text-slate-600 group-hover/opt:text-slate-900'}`}
+                          dangerouslySetInnerHTML={{ __html: renderContentWithHighlights(val, optId) }}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+                
+                {isSubmitted && (
+                  <div className="mt-8 p-6 bg-pink-50/50 rounded-2xl text-sm border-l-8 border-pink-400 animate-in slide-in-from-left duration-300">
+                    <div className="flex items-center gap-2 mb-2">
+                      <CheckCircle className="text-pink-600" size={18}/>
+                      <span className="font-black text-pink-700 uppercase tracking-tighter text-xs">PHÂN TÍCH:</span>
+                    </div>
+                    <span className="text-slate-600 font-bold italic leading-relaxed block pl-6">{item.explanation || `Đáp án đúng: ${item.correct}.`}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })}
+
+        {!isSubmitted && (
+          <div className="pt-20 pb-24 text-center space-y-10">
+            <div className="inline-flex flex-col items-center bg-white p-10 rounded-[3.5rem] shadow-2xl border border-pink-50 ring-1 ring-slate-100">
+              <h4 className="text-[11px] font-black text-slate-400 uppercase tracking-[0.4em] mb-8">Trạng thái phiếu trả lời</h4>
+              <div className="flex flex-wrap justify-center gap-2.5 max-w-lg">
+                {currentTest.map(q => (
+                  <div 
+                    key={q.displayId} 
+                    className={`w-5 h-5 rounded-lg transition-all border-2 ${
+                      bookmarks[q.displayId] ? 'bg-orange-500 border-orange-300 scale-125 rotate-45 shadow-orange-100 shadow-lg' : 
+                      answers[q.displayId] ? 'bg-pink-600 border-pink-400' : 
+                      'bg-slate-50 border-slate-200 opacity-40'
+                    }`} 
+                  />
+                ))}
+              </div>
+              
+              <button 
+                onClick={handleSubmit} 
+                className="mt-12 bg-slate-900 text-white px-24 py-6 rounded-3xl font-black hover:bg-pink-700 hover:scale-105 transition-all shadow-2xl uppercase tracking-[0.2em] ring-8 ring-slate-50"
+              >
+                NỘP BÀI THI
+              </button>
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-2xl mx-auto">
+              <div className="p-4 bg-white rounded-2xl shadow-sm border border-slate-100 flex items-center gap-3 justify-center">
+                <kbd className="px-2 py-1 bg-slate-100 rounded-md border-b-4 border-slate-300 font-bold text-xs">H</kbd>
+                <span className="text-[11px] font-black text-slate-500 uppercase tracking-tighter">PINK HIGHLIGHT</span>
+              </div>
+              <div className="p-4 bg-white rounded-2xl shadow-sm border border-slate-100 flex items-center gap-3 justify-center">
+                <kbd className="px-2 py-1 bg-slate-100 rounded-md border-b-4 border-slate-300 font-bold text-xs">E</kbd>
+                <span className="text-[11px] font-black text-slate-500 uppercase tracking-tighter">ERASE MARK</span>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
